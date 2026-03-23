@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "react-day-picker/dist/style.css";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  
+  --color-brand-primary: #1e293b; /* Slate 800 */
+  --color-brand-secondary: #0f172a; /* Slate 900 */
+  --color-brand-accent: #2563eb; /* Blue 600 */
+  
+  --color-sidebar-bg: #f8fafc;
+  --color-border-subtle: #e2e8f0;
+  
+  --radius-subtle: 0.375rem;
+  --radius-card: 0.5rem;
+}
+
+@layer base {
+  body {
+    @apply antialiased bg-[#fdfdfd] text-slate-900 selection:bg-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-blue-900/40;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition-property: background-color, color;
+    transition-duration: 200ms;
+  }
+}
+
+@layer utilities {
+  .card-finance {
+    @apply bg-white border border-slate-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 dark:bg-slate-900/50 dark:border-slate-800 dark:hover:shadow-none;
+  }
+  
+  .btn-finance-primary {
+    @apply px-4 py-2 bg-slate-900 text-white font-medium rounded-md hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200;
+  }
+  
+  .btn-finance-outline {
+    @apply px-4 py-2 bg-white border border-slate-200 text-slate-700 font-medium rounded-md hover:bg-slate-50 transition-colors dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800;
+  }
+
+  /* Custom DayPicker overrides */
+  .rdp-finance {
+    --rdp-cell-size: 34px;
+    --rdp-accent-color: #0f172a;
+    --rdp-background-color: #f1f5f9;
+    margin: 0;
+  }
+
+  .dark .rdp-finance {
+    --rdp-accent-color: #f8fafc;
+    --rdp-background-color: #1e293b;
+    --rdp-outline: 2px solid #334155;
+  }
+}

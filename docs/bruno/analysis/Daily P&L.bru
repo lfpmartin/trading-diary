@@ -1,0 +1,16 @@
+meta {
+  name: Daily P&L
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{host}}/api/v1/analysis/daily
+  body: none
+  auth: none
+}
+
+query {
+  start_date: 2024-01-01
+  end_date: 2024-12-31
+}

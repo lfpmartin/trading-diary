@@ -1,0 +1,15 @@
+meta {
+  name: Monthly P&L
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}/api/v1/analysis/monthly
+  body: none
+  auth: none
+}
+
+query {
+  year: 2024
+}

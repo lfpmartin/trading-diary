@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Enum, JSON
+from sqlalchemy import Column, Integer, String, Float, DateTime, Enum, JSON
 from sqlalchemy.orm import relationship
 from ..database import Base
 from .base import TimestampMixin
@@ -26,10 +26,18 @@ class ImportLog(Base, TimestampMixin):
     processed_records = Column(Integer, default=0)
     errors = Column(JSON, default=list)
     raw_content_hash = Column(String(64), nullable=True)
-    
+
+    # Denormalized fields from PDF header/footer (for quick listing without JOINs)
+    uploaded_by   = Column(String(255), nullable=True)   # who uploaded this file
+    account_id    = Column(String(100), nullable=True)   # broker client code from PDF header
+    trade_date    = Column(DateTime,    nullable=True)   # pregão date (note_date) from PDF header
+    note_number   = Column(String(50),  nullable=True)   # nota de corretagem number
+    broker_name   = Column(String(255), nullable=True)   # broker name from PDF header
+    final_balance = Column(Float,       nullable=True)   # total_liquido_nota from PDF footer
+    balance_dc    = Column(String(1),   nullable=True)   # "C" (credit) or "D" (debit)
+
     # Relationships
-    bmf_trades = relationship("BmfTrade", back_populates="import_log")
-    options_trades = relationship("OptionsTrade", back_populates="import_log")
-    spot_trades = relationship("SpotTrade", back_populates="import_log")
-    operations = relationship("Operation", back_populates="import_log")
-    raw_pdf_data = relationship("RawPdfData", back_populates="import_log")
+    operations = relationship("Operation", back_populates="import_log", cascade="all, delete-orphan")
+    
+    # New CorrePy models
+    brokerage_notes = relationship("BrokerageNote", back_populates="import_log", cascade="all, delete-orphan")

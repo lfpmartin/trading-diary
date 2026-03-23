@@ -1,0 +1,16 @@
+meta {
+  name: List Imports
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}/api/v1/imports/
+  body: none
+  auth: none
+}
+
+query {
+  skip: 0
+  limit: 100
+}

@@ -5,30 +5,39 @@ echo =========================================
 REM Change to the backend directory
 cd /d "%~dp0backend"
 
-REM Check if Python is installed
-python --version >nul 2>&1
+REM Check for virtual environment
+set PYTHON_EXE=python
+if exist "venv\Scripts\python.exe" (
+    echo [INFO] Using virtual environment found in backend\venv
+    set PYTHON_EXE=venv\Scripts\python.exe
+) else (
+    echo [WARNING] Virtual environment not found. Using system python.
+    echo [INFO] It is recommended to create a virtual environment first.
+)
+
+REM Check if Python is working
+%PYTHON_EXE% --version >nul 2>&1
 if errorlevel 1 (
-    echo ❌ Python is not installed or not in PATH
-    echo Please install Python from https://python.org
+    echo [ERROR] Python is not working or not in PATH
     pause
     exit /b 1
 )
 
-REM Check if uvicorn is installed
-python -c "import uvicorn" >nul 2>&1
+REM Check if uvicorn is installed in the selected environment
+%PYTHON_EXE% -c "import uvicorn" >nul 2>&1
 if errorlevel 1 (
-    echo ❌ uvicorn is not installed
+    echo [ERROR] uvicorn is not installed in the current environment
     echo Installing uvicorn...
-    pip install uvicorn
+    %PYTHON_EXE% -m pip install uvicorn
     if errorlevel 1 (
-        echo ❌ Failed to install uvicorn
+        echo [ERROR] Failed to install uvicorn
         pause
         exit /b 1
     )
 )
 
 REM Start the server using the startup script
-echo 🚀 Starting FastAPI server on http://localhost:8000
-echo Press Ctrl+C to stop the server
+echo [INFO] Starting FastAPI server on http://localhost:8000
+echo [INFO] Press Ctrl+C to stop the server
 echo =========================================
-python start_server.py
+%PYTHON_EXE% start_server.py

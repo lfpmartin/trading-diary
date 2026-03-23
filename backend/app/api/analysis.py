@@ -2,11 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date
-from sqlalchemy import func, and_, or_
+from sqlalchemy import func, and_, or_, select
 from ..database import get_db
-from ..models.bmf_trades import BmfTrade
-from ..models.options_trades import OptionsTrade
-from ..models.spot_trades import SpotTrade
+from ..models.transaction import Transaction, TransactionType
+from ..models.brokerage_note import BrokerageNote
 from ..models.operations import Operation
 from ..models.labels import Label
 
@@ -19,26 +18,29 @@ async def get_daily_pnl(
     db: AsyncSession = Depends(get_db)
 ):
     """Get daily P&L analysis"""
-    # Get all trades from all document types
-    bmf_result = await db.execute(BmfTrade.__table__.select())
-    bmf_trades = bmf_result.scalars().all()
+    stmt = (
+        select(Transaction, BrokerageNote)
+        .join(BrokerageNote, Transaction.brokerage_note_id == BrokerageNote.id)
+    )
     
-    options_result = await db.execute(OptionsTrade.__table__.select())
-    options_trades = options_result.scalars().all()
+    if start_date:
+        stmt = stmt.where(BrokerageNote.reference_date >= start_date)
+    if end_date:
+        stmt = stmt.where(BrokerageNote.reference_date <= end_date)
+        
+    result = await db.execute(stmt)
+    rows = result.all()
     
-    spot_result = await db.execute(SpotTrade.__table__.select())
-    spot_trades = spot_result.scalars().all()
+    # Calculate daily volume (P&L requires average price logic not yet implemented)
+    daily_volume = {}
     
-    # Calculate daily P&L
-    daily_pnl = {}
+    for trans, note in rows:
+        tr_date = note.reference_date.isoformat()
+        if tr_date not in daily_volume:
+            daily_volume[tr_date] = 0
+        daily_volume[tr_date] += float(trans.amount * trans.unit_price)
     
-    for trade in bmf_trades + options_trades + spot_trades:
-        trade_date = trade.trade_date
-        if trade_date not in daily_pnl:
-            daily_pnl[trade_date] = 0
-        daily_pnl[trade_date] += trade.net_pnl or 0
-    
-    return {"daily_pnl": daily_pnl}
+    return {"daily_volume": daily_volume}
 
 @router.get("/monthly")
 async def get_monthly_pnl(
@@ -49,32 +51,32 @@ async def get_monthly_pnl(
     current_year = datetime.now().year
     target_year = year or current_year
     
-    # Get all trades from all document types
-    bmf_result = await db.execute(BmfTrade.__table__.select())
-    bmf_trades = bmf_result.scalars().all()
+    stmt = (
+        select(Transaction, BrokerageNote)
+        .join(BrokerageNote, Transaction.brokerage_note_id == BrokerageNote.id)
+    )
     
-    options_result = await db.execute(OptionsTrade.__table__.select())
-    options_trades = options_result.scalars().all()
+    result = await db.execute(stmt)
+    rows = result.all()
     
-    spot_result = await db.execute(SpotTrade.__table__.select())
-    spot_trades = spot_result.scalars().all()
+    # Calculate monthly volume
+    monthly_volume = {i: 0 for i in range(1, 13)}
     
-    # Calculate monthly P&L
-    monthly_pnl = {i: 0 for i in range(1, 13)}
+    for trans, note in rows:
+        if note.reference_date.year == target_year:
+            month = note.reference_date.month
+            monthly_volume[month] += float(trans.amount * trans.unit_price)
     
-    for trade in bmf_trades + options_trades + spot_trades:
-        if trade.trade_date.year == target_year:
-            month = trade.trade_date.month
-            monthly_pnl[month] += trade.net_pnl or 0
-    
-    return {"year": target_year, "monthly_pnl": monthly_pnl}
+    return {"year": target_year, "monthly_volume": monthly_volume}
 
 @router.get("/operations")
 async def get_operations_performance(
     db: AsyncSession = Depends(get_db)
 ):
     """Get operations performance analysis"""
-    result = await db.execute(Operation.__table__.select())
+    # Using existing Operation model
+    stmt = select(Operation)
+    result = await db.execute(stmt)
     operations = result.scalars().all()
     
     performance = {
@@ -94,16 +96,20 @@ async def get_labels_analysis(
 ):
     """Get analysis by labels"""
     # Get all labels
-    labels_result = await db.execute(Label.__table__.select())
+    labels_stmt = select(Label)
+    labels_result = await db.execute(labels_stmt)
     labels = labels_result.scalars().all()
     
     analysis = {}
     
     for label in labels:
-        # Get operations for this label
-        operations_result = await db.execute(
-            Operation.__table__.select().where(Operation.label_id == label.id)
-        )
+        # Get operations for this label (assuming label field in Operation or many-to-many)
+        # The previous code used label_id which I didn't see in the Operation model I viewed.
+        # Let's check Operation model again. 
+        # Ah, I see "label = Column(String(100))" in Operation.
+        
+        ops_stmt = select(Operation).where(Operation.label == label.name)
+        operations_result = await db.execute(ops_stmt)
         operations = operations_result.scalars().all()
         
         if operations:

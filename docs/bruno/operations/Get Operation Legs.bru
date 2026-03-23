@@ -1,0 +1,15 @@
+meta {
+  name: Get Operation Legs
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{host}}/api/v1/operations/:operation_id/legs
+  body: none
+  auth: none
+}
+
+params:path {
+  operation_id: 1
+}

@@ -220,29 +220,29 @@ The application foundation is complete with working backend API and frontend ser
 
 ### Frontend Components Required
 
-1. **📊 Dashboard Page**
-   - Overview of trading performance metrics
-   - Key statistics (total P&L, win rate, number of trades)
-   - Recent activity summary
-   - Quick links to main features
-
-2. **📤 Upload Page**
+1. **📤 Upload Page**
    - File upload interface for PDF trade notes
    - Drag and drop functionality
    - Upload progress and status indicators
    - Error handling for failed uploads
 
-3. **💼 Trades Page**
+2. **💼 Trades Page**
    - List view of all individual trades
    - Filtering and search capabilities
    - Trade details modal/view
    - Export functionality
 
-4. **⚙️ Operations Page**
+3. **⚙️ Operations Page**
    - View and manage complex trading operations
    - Create new operations from individual trades
    - Operation details and performance tracking
    - Strategy management
+
+4. **📊 Dashboard Page**
+   - Overview of trading performance metrics
+   - Key statistics (total P&L, win rate, number of trades)
+   - Recent activity summary
+   - Quick links to main features
 
 5. **📈 Analysis Page**
    - Daily, monthly, and custom period P&L charts
@@ -280,14 +280,14 @@ The application foundation is complete with working backend API and frontend ser
 ### Implementation Priority
 
 **High Priority:**
-1. Dashboard and Trades pages (core functionality)
-2. Database integration
-3. Basic authentication
+1. Upload page with PDF processing
+2. Dashboard and Trades pages (core functionality)
+3. Database integration
+4. Basic authentication
 
 **Medium Priority:**
-4. Upload page with PDF processing
 5. Operations management
-6. Analysis and reporting
+6. Analysis and reporting (with rich insights)
 
 **Low Priority:**
 7. Advanced features and optimizations

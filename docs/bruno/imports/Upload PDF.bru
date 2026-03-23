@@ -1,0 +1,17 @@
+meta {
+  name: Upload PDF
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/api/v1/imports/upload
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  file: @file(C:\Users\Felipe\Documents\GitHub\trading-diary\tests\sample.pdf)
+  password: 
+  uploaded_by: admin
+}

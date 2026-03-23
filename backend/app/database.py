@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy import MetaData
+from sqlalchemy import MetaData, text
 import os
 from dotenv import load_dotenv
 
@@ -38,6 +38,7 @@ async def get_db():
             await session.close()
 
 async def create_tables():
-    """Create all tables in the database"""
+    """Create all tables in the database and enable WAL mode for performance"""
     async with engine.begin() as conn:
+        await conn.execute(text("PRAGMA journal_mode=WAL"))
         await conn.run_sync(Base.metadata.create_all)

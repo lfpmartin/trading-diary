@@ -1,94 +1,53 @@
-import React from 'react';
-import { Grid, Card, CardContent, Typography, Box } from '@mui/material';
-import { Upload as UploadIcon, List as ListIcon, BarChart as ChartIcon, Settings as SettingsIcon } from '@mui/icons-material';
+import React, { useState, useEffect } from 'react';
+import { getTrades } from '../../services/api';
+import { UnifiedTrade } from '../../types/trades';
 
 const Dashboard: React.FC = () => {
+  const [trades, setTrades] = useState<UnifiedTrade[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchTrades = async () => {
+      try {
+        const data = await getTrades();
+        setTrades(data);
+      } catch (error) {
+        console.error('Error fetching trades:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTrades();
+  }, []);
+
+  const totalPnL = trades.reduce((sum, trade) => sum + (trade.value || 0), 0);
+  const totalTrades = trades.length;
+
   return (
-    <Box>
-      <Typography variant="h4" gutterBottom>
-        Trading Diary Dashboard
-      </Typography>
-      
-      <Grid container spacing={3}>
-        <Grid item xs={12} md={6} lg={3}>
-          <Card>
-            <CardContent>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Box>
-                  <Typography color="textSecondary" gutterBottom>
-                    Total Imports
-                  </Typography>
-                  <Typography variant="h5">0</Typography>
-                </Box>
-                <UploadIcon color="primary" sx={{ fontSize: 40 }} />
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-        
-        <Grid item xs={12} md={6} lg={3}>
-          <Card>
-            <CardContent>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Box>
-                  <Typography color="textSecondary" gutterBottom>
-                    Total Trades
-                  </Typography>
-                  <Typography variant="h5">0</Typography>
-                </Box>
-                <ListIcon color="primary" sx={{ fontSize: 40 }} />
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-        
-        <Grid item xs={12} md={6} lg={3}>
-          <Card>
-            <CardContent>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Box>
-                  <Typography color="textSecondary" gutterBottom>
-                    Total Operations
-                  </Typography>
-                  <Typography variant="h5">0</Typography>
-                </Box>
-                <ChartIcon color="primary" sx={{ fontSize: 40 }} />
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-        
-        <Grid item xs={12} md={6} lg={3}>
-          <Card>
-            <CardContent>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Box>
-                  <Typography color="textSecondary" gutterBottom>
-                    P&L Today
-                  </Typography>
-                  <Typography variant="h5" color="success.main">R$ 0,00</Typography>
-                </Box>
-                <SettingsIcon color="primary" sx={{ fontSize: 40 }} />
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-      
-      <Box mt={4}>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>
-              Welcome to Trading Diary
-            </Typography>
-            <Typography color="textSecondary">
-              Start by uploading your PDF trade notes to begin tracking your trades. 
-              The system will automatically parse your PDFs and extract all the trade information.
-            </Typography>
-          </CardContent>
-        </Card>
-      </Box>
-    </Box>
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+      </header>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="px-4 py-5 sm:p-6">
+            <dt className="text-sm font-medium text-gray-500 truncate">Total P&L</dt>
+            <dd className="mt-1 text-3xl font-semibold text-gray-900">
+              R$ {totalPnL.toFixed(2)}
+            </dd>
+          </div>
+        </div>
+
+        <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="px-4 py-5 sm:p-6">
+            <dt className="text-sm font-medium text-gray-500 truncate">Total Trades</dt>
+            <dd className="mt-1 text-3xl font-semibold text-gray-900">{totalTrades}</dd>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

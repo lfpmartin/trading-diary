@@ -1,0 +1,20 @@
+meta {
+  name: Get Unified Trades
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{host}}/api/v1/trades/
+  body: none
+  auth: none
+}
+
+query {
+  doc_type: bmf,options,spot
+  asset: PETR4,BOVA11
+  date_from: 2024-01-01
+  date_to: 2024-12-31
+  skip: 0
+  limit: 200
+}

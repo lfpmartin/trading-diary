@@ -1,0 +1,15 @@
+meta {
+  name: Get Import
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{host}}/api/v1/imports/:import_id
+  body: none
+  auth: none
+}
+
+params:path {
+  import_id: 1
+}

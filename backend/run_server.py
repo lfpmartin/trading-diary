@@ -20,15 +20,15 @@ print(f"Python path: {sys.path[:3]}...")
 try:
     # Import the FastAPI app
     from app.main import app
-    print("✅ Successfully imported FastAPI app")
+    print("[OK] Successfully imported FastAPI app")
     
     # Import uvicorn
     import uvicorn
-    print("✅ Successfully imported uvicorn")
+    print("[OK] Successfully imported uvicorn")
     
     # Run the server
-    print("🚀 Starting server on http://0.0.0.0:8000")
-    print("💡 Press Ctrl+C to stop the server")
+    print("[SERVER] Starting server on http://0.0.0.0:8000")
+    print("[INFO] Press Ctrl+C to stop the server")
     
     uvicorn.run(
         app,
@@ -39,10 +39,10 @@ try:
     )
     
 except ImportError as e:
-    print(f"❌ Import error: {e}")
+    print(f"[ERROR] Import error: {e}")
     print("Make sure you're running this from the backend directory")
     print("And that all dependencies are installed")
     sys.exit(1)
 except Exception as e:
-    print(f"❌ Error starting server: {e}")
+    print(f"[ERROR] Error starting server: {e}")
     sys.exit(1)

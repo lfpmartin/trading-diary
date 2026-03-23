@@ -1,0 +1,16 @@
+meta {
+  name: List Operations
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{host}}/api/v1/operations/
+  body: none
+  auth: none
+}
+
+query {
+  skip: 0
+  limit: 100
+}

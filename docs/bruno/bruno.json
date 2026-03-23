@@ -1,0 +1,9 @@
+{
+  "name": "Trading Diary API",
+  "version": "1",
+  "type": "collection",
+  "ignore_files": [
+    "node_modules",
+    ".git"
+  ]
+}

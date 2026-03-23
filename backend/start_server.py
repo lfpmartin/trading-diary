@@ -21,11 +21,11 @@ def main():
     try:
         # Try to import the app to verify it works
         from app.main import app
-        print("✅ Successfully imported FastAPI app!")
+        print("[OK] Successfully imported FastAPI app!")
         
         # Start the server using uvicorn
         import uvicorn
-        print("🚀 Starting FastAPI server on http://localhost:8000")
+        print("[SERVER] Starting FastAPI server on http://localhost:8000")
         print("Press Ctrl+C to stop the server")
         
         uvicorn.run(
@@ -37,12 +37,12 @@ def main():
         )
         
     except ImportError as e:
-        print(f"❌ Import error: {e}")
+        print(f"[ERROR] Import error: {e}")
         print("Make sure you're running this from the backend directory")
         print("And that all dependencies are installed")
         return 1
     except Exception as e:
-        print(f"❌ Error starting server: {e}")
+        print(f"[ERROR] Error starting server: {e}")
         return 1
     
     return 0

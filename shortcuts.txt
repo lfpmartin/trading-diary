@@ -1,0 +1,10 @@
+# Build backend
+cd backend > .\venv\Scripts\python.exe start_server.py
+or
+.\start_backend.bat
+http://localhost:8000
+
+# Build frontend
+cd frontend > npm.cmd install --legacy-peer-deps
+cd frontend > npm.cmd start
+http://localhost:3000

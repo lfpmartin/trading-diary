@@ -23,8 +23,8 @@ class Operation(Base, TimestampMixin):
     
     # Relationships
     import_log = relationship("ImportLog", back_populates="operations")
-    legs = relationship("OperationLeg", back_populates="operation")
-    labels = relationship("OperationLabel", back_populates="operation")
+    legs = relationship("OperationLeg", back_populates="operation", cascade="all, delete-orphan")
+    labels = relationship("OperationLabel", back_populates="operation", cascade="all, delete-orphan")
 
 class OperationLeg(Base, TimestampMixin):
     __tablename__ = "operation_legs"
@@ -40,12 +40,8 @@ class OperationLeg(Base, TimestampMixin):
     leg_pnl = Column(Float, nullable=True)  # P&L for this specific leg
     
     # Links to specific trade tables
-    bmf_trade_id = Column(Integer, ForeignKey("bmf_trades.id"), nullable=True)
-    options_trade_id = Column(Integer, ForeignKey("options_trades.id"), nullable=True)
-    spot_trade_id = Column(Integer, ForeignKey("spot_trades.id"), nullable=True)
+    transaction_id = Column(String(36), ForeignKey("transactions.id"), nullable=True)
     
     # Relationships
     operation = relationship("Operation", back_populates="legs")
-    bmf_trade = relationship("BmfTrade")
-    options_trade = relationship("OptionsTrade")
-    spot_trade = relationship("SpotTrade")
+    transaction = relationship("Transaction")
