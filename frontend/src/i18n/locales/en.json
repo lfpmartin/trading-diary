@@ -2,7 +2,11 @@
   "sidebar": {
     "upload": "Import Notes",
     "notes": "Notes",
-    "registry": "Trades",
+    "registry": "Registry",
+    "trades": "Trades",
+    "bmf": "BMF/Futures",
+    "options": "Options",
+    "spot": "Spot",
     "market_connected": "Market Connected",
     "session": "Session"
   },
@@ -16,7 +20,7 @@
     "filename": "Original File",
     "balance": "Balance",
     "import_date": "Imported At",
-    "records": "No. Registry",
+    "records": "Records",
     "actions": "Actions",
     "delete_confirm_title": "Confirm Deletion",
     "delete_confirm": "Are you sure you want to delete this note? All related trades will also be permanently deleted.",
@@ -46,7 +50,7 @@
     "broker": "Broker",
     "upload_date": "Imported at",
     "loading": "Loading Registry...",
-    "source": "Source"
+    "source": "Note"
   },
   "upload": {
     "title": "Upload Center",

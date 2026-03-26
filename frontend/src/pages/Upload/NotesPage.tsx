@@ -118,55 +118,55 @@ const NotesPage: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('notes.date')}</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('notes.broker')}</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('notes.number')}</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('notes.filename')}</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('notes.balance')}</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('notes.records', 'Records')}</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('upload.status')}</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('notes.import_date')}</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">{t('notes.actions')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('notes.date')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('notes.broker')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('notes.number')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('notes.filename')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('notes.balance')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('notes.records', 'Records')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('upload.status')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('notes.import_date')}</th>
+                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">{t('notes.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredNotes.map((note) => (
                 <tr key={note.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors group">
-                  <td className="px-6 py-4 text-sm font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                  <td className="px-4 py-1.5 text-xs font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">
                     {note.trade_date ? new Date(note.trade_date).toLocaleDateString(i18n.language) : '-'}
                   </td>
-                  <td className="px-6 py-4 font-bold text-slate-900 dark:text-white truncate max-w-[150px] text-sm uppercase">
+                  <td className="px-4 py-1.5 font-bold text-slate-900 dark:text-white truncate max-w-[150px] text-xs uppercase">
                     {note.broker_name || '-'}
                   </td>
-                  <td className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                  <td className="px-4 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
                     {note.note_number || '-'}
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-1.5">
                     <div className="flex items-center gap-2 group/file">
                       <FileText size={14} className="text-slate-300 dark:text-slate-600 group-hover/file:text-blue-500 transition-colors" />
-                      <span className="text-[11px] text-slate-500 dark:text-slate-500 break-all select-all font-medium" title={note.filename}>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-500 break-all select-all font-medium" title={note.filename}>
                         {note.filename}
                       </span>
                     </div>
                   </td>
-                  <td className={`px-6 py-4 text-sm font-bold text-right tabular-nums whitespace-nowrap ${
+                  <td className={`px-4 py-1.5 text-xs font-bold text-right tabular-nums whitespace-nowrap ${
                     note.balance_dc === 'C' 
                     ? 'text-emerald-600 dark:text-emerald-400' 
                     : 'text-rose-600 dark:text-rose-400'
                   }`}>
                     {note.final_balance != null ? `${note.balance_dc === 'C' ? '+' : '-'} R$ ${note.final_balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-4 py-1.5 text-right">
                     <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-tighter">
                       {note.processed_records} OP
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right">
-                    <span className={`inline-flex px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-full ${note.status === 'completed' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-500/20' : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-500/20'}`}>
+                  <td className="px-4 py-1.5 text-right">
+                    <span className={`inline-flex px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded ${note.status === 'completed' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-500/20' : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-500/20'}`}>
                       {t(`upload.status_labels.${note.status}`, note.status)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right text-[10px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                  <td className="px-4 py-1.5 text-right text-[10px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap">
                     {new Date(note.upload_date).toLocaleString(i18n.language, {
                       day: '2-digit',
                       month: '2-digit',
@@ -175,14 +175,14 @@ const NotesPage: React.FC = () => {
                       minute: '2-digit'
                     })}
                   </td>
-                  <td className="px-6 py-4 text-center">
+                  <td className="px-4 py-1.5 text-center">
                     <button
                       onClick={() => confirmDelete(note.id)}
                       disabled={deletingId === note.id}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed group/del"
+                      className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-md transition-all disabled:opacity-50 disabled:cursor-not-allowed group/del"
                       title={t('common.delete', 'Delete')}
                     >
-                      <Trash2 size={16} className={deletingId === note.id ? 'animate-pulse' : ''} />
+                      <Trash2 size={14} className={deletingId === note.id ? 'animate-pulse' : ''} />
                     </button>
                   </td>
                 </tr>

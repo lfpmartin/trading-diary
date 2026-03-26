@@ -37,7 +37,6 @@ class ImportLog(Base, TimestampMixin):
     balance_dc    = Column(String(1),   nullable=True)   # "C" (credit) or "D" (debit)
 
     # Relationships
-    operations = relationship("Operation", back_populates="import_log", cascade="all, delete-orphan")
     
     # New CorrePy models
     brokerage_notes = relationship("BrokerageNote", back_populates="import_log", cascade="all, delete-orphan")

@@ -22,7 +22,7 @@ class Operation(Base, TimestampMixin):
     risk_level = Column(String(50), nullable=True)  # "low", "medium", "high"
     
     # Relationships
-    import_log = relationship("ImportLog", back_populates="operations")
+    import_log = relationship("ImportLog")
     legs = relationship("OperationLeg", back_populates="operation", cascade="all, delete-orphan")
     labels = relationship("OperationLabel", back_populates="operation", cascade="all, delete-orphan")
 

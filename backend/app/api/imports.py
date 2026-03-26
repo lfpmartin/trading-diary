@@ -75,7 +75,7 @@ async def upload_pdf(
     if existing_import:
         raise HTTPException(
             status_code=400,
-            detail="This file has already been uploaded"
+            detail={"message": "This file has already been uploaded", "id": existing_import.id}
         )
 
     # Create import log
@@ -139,7 +139,7 @@ async def list_imports(
     return [_build_import_log_response(log) for log in imports]
 
 
-@router.get("/{import_id}", response_model=ImportLogResponse)
+@router.get("/{import_id:int}", response_model=ImportLogResponse)
 async def get_import(
     import_id: int,
     db: AsyncSession = Depends(get_db)
@@ -156,7 +156,7 @@ async def get_import(
     return _build_import_log_response(import_log)
 
 
-@router.get("/{import_id}/status", response_model=ImportStatusResponse)
+@router.get("/{import_id:int}/status", response_model=ImportStatusResponse)
 async def get_import_status(
     import_id: int,
     db: AsyncSession = Depends(get_db)
@@ -179,7 +179,7 @@ async def get_import_status(
     )
 
 
-@router.delete("/{import_id}")
+@router.delete("/{import_id:int}")
 async def delete_import(
     import_id: int,
     db: AsyncSession = Depends(get_db)

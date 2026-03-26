@@ -7,13 +7,14 @@ import './i18n/config';
 import TradesPage from './pages/Trades/TradesPage';
 import UploadPage from './pages/Upload/UploadPage';
 import NotesPage from './pages/Upload/NotesPage';
-import { Sun, Moon, Globe, BarChart2, Upload, Database, X, ClipboardList } from 'lucide-react';
+import { Sun, Moon, Globe, BarChart2, Upload, Database, X, ClipboardList, ChevronDown, ChevronRight, Layers, LineChart, Target, PieChart } from 'lucide-react';
 import { clearDatabase } from './services/api';
 
 const Sidebar = () => {
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
+  const [tradesOpen, setTradesOpen] = React.useState(true);
 
   const toggleLanguage = () => {
     const next = i18n.language.startsWith('pt') ? 'en' : 'pt';
@@ -34,6 +35,14 @@ const Sidebar = () => {
     { path: '/notes', label: t('sidebar.notes'), icon: ClipboardList },
     { path: '/trades', label: t('sidebar.registry'), icon: BarChart2 },
   ];
+
+  const tradeSubItems = [
+    { path: '/trades/bmf', label: t('sidebar.bmf'), icon: Layers },
+    { path: '/trades/options', label: t('sidebar.options'), icon: LineChart },
+    { path: '/trades/spot', label: t('sidebar.spot'), icon: Target },
+  ];
+
+  const isSubTradePath = tradeSubItems.some(item => location.pathname === item.path);
 
   return (
     <div className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col transition-colors">
@@ -57,6 +66,43 @@ const Sidebar = () => {
             {item.label}
           </Link>
         ))}
+
+        {/* Trades Drilldown Section */}
+        <div>
+          <button
+            onClick={() => setTradesOpen(!tradesOpen)}
+            className={`w-full cursor-pointer flex items-center justify-between px-4 py-3 rounded-md text-xs font-bold uppercase tracking-widest transition-all ${
+              isSubTradePath
+                ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white'
+                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <PieChart size={14} />
+              {t('sidebar.trades')}
+            </div>
+            {tradesOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </button>
+          
+          {tradesOpen && (
+            <div className="mt-1 space-y-1">
+              {tradeSubItems.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center gap-3 px-8 py-3 rounded-md text-[11px] font-bold uppercase tracking-widest transition-all whitespace-nowrap ${
+                    location.pathname === item.path
+                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-lg shadow-slate-900/10 dark:shadow-white/5'
+                      : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <item.icon size={14} />
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
 
       <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
@@ -140,6 +186,7 @@ const AppRoutes = () => (
   <Routes>
     <Route path="/" element={<Navigate to="/trades" replace />} />
     <Route path="/trades" element={<Layout><TradesPage /></Layout>} />
+    <Route path="/trades/:type" element={<Layout><TradesPage /></Layout>} />
     <Route path="/upload" element={<Layout><UploadPage /></Layout>} />
     <Route path="/notes" element={<Layout><NotesPage /></Layout>} />
   </Routes>

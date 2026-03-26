@@ -20,6 +20,11 @@ class BrokerageNote(Base, TimestampMixin):
     operational_fee = Column(Numeric(10, 2), default=0)  # Taxa operacional/corretagem
     irrf_total = Column(Numeric(10, 2), default=0)       # IRRF total
     total_costs = Column(Numeric(10, 2), default=0)      # Soma de todas as taxas
+    
+    # Aggregated fields requested for the UI
+    total_b3_fees = Column(Numeric(10, 2), default=0)    # Sum of B3/CBLC costs
+    total_broker_fees = Column(Numeric(10, 2), default=0) # Sum of brokerage/custody
+    total_taxes = Column(Numeric(10, 2), default=0)       # Sum of IRRF/ISS
 
     # Relationships
     import_log = relationship("ImportLog", back_populates="brokerage_notes")

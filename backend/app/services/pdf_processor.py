@@ -4,7 +4,8 @@ import uuid
 import logging
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+import decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -17,7 +18,7 @@ from correpy.domain.enums import TransactionType as CorrePyTransactionType
 
 from ..models.import_logs import ImportLog, ImportStatusEnum, DocumentTypeEnum
 from ..models.brokerage_note import BrokerageNote
-from ..models.transaction import Transaction, TransactionType
+from ..models.transaction import Transaction, TransactionType, SpotTransaction, OptionsTransaction, BMFTransaction
 from ..models.asset_mapping import AssetMapping
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,10 @@ class PDFProcessor:
                 logger.warning(f"Could not extract full text for balance verification: {e}")
 
             for cp_note in correpy_notes:
+                # 0. Robust fee extraction: supplement CorrePy with direct text parsing for key fees
+                # This fixes "0 fees" issues common with certain BTG/Necton layouts
+                self._enrich_fees_from_text(cp_note, full_text)
+
                 # 1. Strategic Balance Extraction: Override or supplement CorrePy with direct text parsing
                 # This is crucial for brokers/layouts where CorrePy might miscalculate or miss the net balance (like BTG/Necton)
                 pdf_balance = self._extract_balance_from_text(full_text)
@@ -73,27 +78,51 @@ class PDFProcessor:
                             new_transactions = []
                             i = 0
                             while i < len(lines):
-                                if lines[i] in ['C', 'V'] and i + 8 < len(lines):
+                                if lines[i] in ['C', 'V'] and i + 7 < len(lines):
                                     cv = lines[i]
-                                    ticker = lines[i+1]
-                                    date_str = lines[i+2]
-                                    qty_str = lines[i+3]
-                                    price_str = lines[i+4]
                                     
-                                    if re.match(r'^\d{2}/\d{2}/\d{4}$', date_str) and qty_str.isdigit():
-                                        t_type = CorrePyTransactionType.BUY if cv == 'C' else CorrePyTransactionType.SELL
-                                        qty = Decimal(qty_str)
-                                        price = Decimal(price_str.replace('.', '').replace(',', '.'))
+                                    # Option format
+                                    if "OPCAO" in lines[i+1].upper() or "OPÇÃO" in lines[i+1].upper():
+                                        ticker = lines[i+3]
+                                        qty_str = lines[i+4]
+                                        price_str = lines[i+5]
                                         
-                                        cp_trans = CorrePyTransaction(
-                                            transaction_type=t_type,
-                                            amount=qty,
-                                            unit_price=price,
-                                            security=Security(name=ticker)
-                                        )
-                                        new_transactions.append(cp_trans)
-                                        i += 9
-                                        continue
+                                        if qty_str.isdigit():
+                                            t_type = CorrePyTransactionType.BUY if cv == 'C' else CorrePyTransactionType.SELL
+                                            qty = Decimal(qty_str)
+                                            price = Decimal(price_str.replace('.', '').replace(',', '.'))
+                                            
+                                            cp_trans = CorrePyTransaction(
+                                                transaction_type=t_type,
+                                                amount=qty,
+                                                unit_price=price,
+                                                security=Security(name=ticker)
+                                            )
+                                            new_transactions.append(cp_trans)
+                                            i += 1
+                                            continue
+                                            
+                                    # Spot/BMF format
+                                    else:
+                                        ticker = lines[i+1]
+                                        date_str = lines[i+2]
+                                        qty_str = lines[i+3]
+                                        price_str = lines[i+4]
+                                        
+                                        if re.match(r'^\d{2}/\d{2}/\d{4}$', date_str) and qty_str.isdigit():
+                                            t_type = CorrePyTransactionType.BUY if cv == 'C' else CorrePyTransactionType.SELL
+                                            qty = Decimal(qty_str)
+                                            price = Decimal(price_str.replace('.', '').replace(',', '.'))
+                                            
+                                            cp_trans = CorrePyTransaction(
+                                                transaction_type=t_type,
+                                                amount=qty,
+                                                unit_price=price,
+                                                security=Security(name=ticker)
+                                            )
+                                            new_transactions.append(cp_trans)
+                                            i += 1
+                                            continue
                                 i += 1
                                 
                             if new_transactions:
@@ -106,25 +135,31 @@ class PDFProcessor:
             processed_records = 0
             
             for cp_note in correpy_notes:
-                # Calculate total costs (excluding IRRF which is separate in our model)
-                # CorrePy fields: settlement_fee, registration_fee, term_fee, ana_fee, emoluments, operational_fee, execution, custody_fee, taxes, others
-                irrf_total = getattr(cp_note, 'taxes', Decimal(0))
+                # Categorize Fees as requested by the USER
+                # Categorize Fees using a safer helper (CorrePy attributes can sometimes be None)
+                def get_fee(obj, attr):
+                    val = getattr(obj, attr, Decimal(0))
+                    return val if val is not None else Decimal(0)
+
+                b3_fees_note = get_fee(cp_note, 'settlement_fee') + \
+                              get_fee(cp_note, 'registration_fee') + \
+                              get_fee(cp_note, 'emoluments') + \
+                              get_fee(cp_note, 'term_fee') + \
+                              get_fee(cp_note, 'ana_fee')
                 
-                # Sum other costs
-                costs_sum = (
-                    getattr(cp_note, 'settlement_fee', Decimal(0)) + 
-                    getattr(cp_note, 'registration_fee', Decimal(0)) + 
-                    getattr(cp_note, 'emoluments', Decimal(0)) + 
-                    getattr(cp_note, 'operational_fee', Decimal(0)) +
-                    getattr(cp_note, 'term_fee', Decimal(0)) +
-                    getattr(cp_note, 'ana_fee', Decimal(0)) +
-                    getattr(cp_note, 'execution', Decimal(0)) +
-                    getattr(cp_note, 'custody_fee', Decimal(0)) +
-                    getattr(cp_note, 'others', Decimal(0))
-                )
+                broker_fees_note = get_fee(cp_note, 'operational_fee') + \
+                                  get_fee(cp_note, 'execution') + \
+                                  get_fee(cp_note, 'custody_fee')
+                
+                taxes_note = get_fee(cp_note, 'irrf') + get_fee(cp_note, 'taxes')
+                
+                # Backwards compat for irrf_total (used later for ratio calcs)
+                irrf_total = get_fee(cp_note, 'irrf') or get_fee(cp_note, 'taxes')
+                
+                # Final sum of ALL costs for header update
+                costs_sum = b3_fees_note + broker_fees_note + taxes_note + get_fee(cp_note, 'others')
 
                 # 1. Save Brokerage Note Header
-                # Extract broker name once for both models
                 b_name = self._extract_broker_name(full_text)
                 
                 db_note = BrokerageNote(
@@ -138,13 +173,16 @@ class PDFProcessor:
                     emoluments=getattr(cp_note, 'emoluments', Decimal(0)),
                     operational_fee=getattr(cp_note, 'operational_fee', Decimal(0)),
                     irrf_total=irrf_total,
-                    total_costs=costs_sum
+                    total_costs=costs_sum,
+                    # New aggregate fields
+                    total_b3_fees=b3_fees_note,
+                    total_broker_fees=broker_fees_note,
+                    total_taxes=taxes_note
                 )
                 
                 self.db.add(db_note)
-                await self.db.flush() # Ensure db_note.id is available
+                await self.db.flush()
                 
-                # Calculate total financial volume for cost distribution
                 total_volume = sum(abs(t.amount * t.unit_price) for t in cp_note.transactions)
                 
                 # 2. Save Transactions
@@ -174,23 +212,42 @@ class PDFProcessor:
 
                     ticker = await self._map_ticker(asset_name)
                     
-                    db_trans = Transaction(
-                        id=str(uuid.uuid4()),
-                        brokerage_note_id=db_note.id,
-                        transaction_type=TransactionType.BUY if cp_trans.transaction_type.name == 'BUY' else TransactionType.SELL,
-                        amount=cp_trans.amount,
-                        unit_price=cp_trans.unit_price,
-                        asset_raw_name=asset_name,
-                        ticker=ticker,
-                        market=market,
-                        option_type=option_type,
-                        irrf_transaction=Decimal(0),
-                        created_at=base_time + timedelta(microseconds=idx)
-                    )
+                    base_args = {
+                        "id": str(uuid.uuid4()),
+                        "brokerage_note_id": db_note.id,
+                        "transaction_type": TransactionType.BUY if cp_trans.transaction_type.name == 'BUY' else TransactionType.SELL,
+                        "amount": cp_trans.amount,
+                        "unit_price": cp_trans.unit_price,
+                        "asset_raw_name": asset_name,
+                        "ticker": ticker,
+                        "market": market,
+                        "irrf_transaction": Decimal(0),
+                        "created_at": base_time + timedelta(microseconds=idx)
+                    }
+
+                    if market == "Opções":
+                        underlying = asset_name[:4] if asset_name else None
+                        db_trans = OptionsTransaction(**base_args, option_type=option_type, security=underlying)
+                    elif market == "BMF/Futuros":
+                        db_trans = BMFTransaction(**base_args)
+                    else:
+                        db_trans = SpotTransaction(**base_args)
                     
-                    if irrf_total > 0 and total_volume > 0:
+                    if total_volume > 0:
                         trans_volume = abs(cp_trans.amount * cp_trans.unit_price)
-                        db_trans.irrf_transaction = (irrf_total * (trans_volume / total_volume)).quantize(Decimal('0.01'))
+                        ratio = (trans_volume / total_volume)
+                        
+                        # Store granular fields for tooltips (backward compatibility)
+                        db_trans.settlement_fee = (db_note.settlement_fee * ratio).quantize(Decimal('0.01'))
+                        db_trans.registration_fee = (db_note.registration_fee * ratio).quantize(Decimal('0.01'))
+                        db_trans.emoluments = (db_note.emoluments * ratio).quantize(Decimal('0.01'))
+                        db_trans.operational_fee = (db_note.operational_fee * ratio).quantize(Decimal('0.01'))
+                        db_trans.irrf_transaction = (irrf_total * ratio).quantize(Decimal('0.01'))
+                        
+                        # Store NEW grouped fields for the UI columns
+                        db_trans.total_b3_fees = (b3_fees_note * ratio).quantize(Decimal('0.01'))
+                        db_trans.total_broker_fees = (broker_fees_note * ratio).quantize(Decimal('0.01'))
+                        db_trans.total_taxes = (taxes_note * ratio).quantize(Decimal('0.01'))
 
                     self.db.add(db_trans)
                     processed_records += 1
@@ -208,17 +265,37 @@ class PDFProcessor:
 
     async def _map_ticker(self, raw_name: str) -> Optional[str]:
         """Try to map raw asset name to a ticker."""
-        # 1. Check database mapping
-        stmt = select(AssetMapping).where(AssetMapping.raw_name == raw_name)
+        # 1. Clean name
+        clean_name = raw_name.strip().upper()
+        
+        # 2. Check database mapping
+        stmt = select(AssetMapping).where(AssetMapping.raw_name == clean_name)
         result = await self.db.execute(stmt)
         mapping = result.scalar_one_or_none()
         if mapping:
             return mapping.ticker
         
-        # 2. Simple heuristic for Brazilian stocks/FIIs
-        match = re.search(r'\b([A-Z]{4}[3456]| [A-Z]{4}11)\b', raw_name)
+        # 3. Simple heuristic for Brazilian stocks/FIIs/ETF (e.g. PETR4, IVVB11)
+        match = re.search(r'\b([A-Z]{4}[3456]|[A-Z]{4}11)\b', clean_name)
         if match:
              return match.group(1).strip()
+             
+        # 4. Heuristic for BMF Futures (e.g. WINJ26, WDOZ25)
+        # Usually 3 chars + month code + 2 digits for year
+        # Months: F, G, H, J, K, M, N, Q, U, V, X, Z
+        match_futures = re.search(r'\b([A-Z]{3}[FGHJKMNQUVXZ]\d{2})\b', clean_name)
+        if match_futures:
+            return match_futures.group(1).strip()
+            
+        # 5. Extract root for Options if not mapped (e.g. PETRL123 -> PETR)
+        # But for now, we usually want the exact option code as the 'ticker' if it's the item traded
+        match_option = re.search(r'([A-Z]{4}[A-X]\d+)', clean_name)
+        if match_option:
+            return match_option.group(1).strip()
+
+        # 6. Fallback: Return raw name if it's short and looks like a code
+        if 4 <= len(clean_name) <= 10:
+             return clean_name
              
         return None
 
@@ -347,6 +424,59 @@ class PDFProcessor:
             # Tag as CorrePy processed
             if not import_log.errors:
                 import_log.errors = []
+
+
+    def _enrich_fees_from_text(self, cp_note: CorrePyBrokerageNote, text: str):
+        """Supplement CP note with fees extracted via regex if they are missing (0)."""
+        # Specific for Necton/BTG where labels might follow values (e.g. "0,47Taxa de liquidação")
+        # We also want to avoid the "Nota de Corretagem" header number.
+        
+        # 1. Isolate the footer/summary 60% of the text to avoid header numbers and labels
+        summary_text = text[int(len(text)*0.4):] if len(text) > 1000 else text
+        
+        # Helper to extract first candidate number (BRL format) near a keyword
+        def find_nearby_val(keyword_pat: str, blob: str) -> Decimal:
+            # Group the pattern to avoid precedence issues (like a|b)
+            safe_pat = f"(?:{keyword_pat})"
+            
+            # Pattern A: Value preceding label (e.g. "0,47Taxa de")
+            m_pre = re.search(r'([\d.]+,\d{2})\s*' + safe_pat, blob, re.I)
+            if m_pre and m_pre.group(1):
+                return Decimal(m_pre.group(1).replace('.', '').replace(',', '.'))
+                
+            # Pattern B: Label preceding value (e.g. "Taxa de 0,47")
+            m_post = re.search(safe_pat + r'\s*[:R$]*\s*([\d.]+,\d{2})', blob, re.I)
+            if m_post and m_post.group(1):
+                return Decimal(m_post.group(1).replace('.', '').replace(',', '.'))
+                
+            return Decimal('0')
+
+        # Extract values (using specialized labels)
+        settlement   = find_nearby_val(r'Taxa\s+de\s+liquidação', summary_text)
+        registration = find_nearby_val(r'Taxa\s+de\s+registro', summary_text)
+        emoluments   = find_nearby_val(r'Emolumentos|Taxas\s+BM&F', summary_text)
+        
+        # Specific keywords to avoid matching "Nota de Corretagem" in header
+        operational  = find_nearby_val(r'Total\s+corretagem|Taxa\s+Operacional', summary_text)
+        
+        irrf_val     = find_nearby_val(r'I\.R\.R\.F\.', summary_text)
+        iss_val      = find_nearby_val(r'ISS|I\.S\.S', summary_text)
+
+        # Update note properties if they were zero/None
+        if (getattr(cp_note, 'settlement_fee', 0) or 0) == 0:
+            cp_note.settlement_fee = settlement
+        if (getattr(cp_note, 'registration_fee', 0) or 0) == 0:
+            cp_note.registration_fee = registration
+        if (getattr(cp_note, 'emoluments', 0) or 0) == 0:
+            cp_note.emoluments = emoluments
+        if (getattr(cp_note, 'operational_fee', 0) or 0) == 0:
+            cp_note.operational_fee = operational
+        if (getattr(cp_note, 'irrf_total', 0) or 0) == 0:
+            cp_note.irrf_total = irrf_val
+        if (getattr(cp_note, 'taxes', 0) or 0) == 0:
+            setattr(cp_note, 'taxes', iss_val)
+            
+        logger.info(f"Enriched fees (Necton fix): B3={settlement+registration+emoluments}, Broker={operational}, Tax={irrf_val+iss_val}")
 
     def _extract_broker_name(self, text: str) -> Optional[str]:
         """Heuristic to extract broker name from text."""

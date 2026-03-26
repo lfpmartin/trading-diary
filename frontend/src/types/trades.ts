@@ -27,6 +27,13 @@ export interface UnifiedTrade {
 
   // Transaction specific
   irrf_transaction?: number;
+  settlement_fee?: number;
+  registration_fee?: number;
+  emoluments?: number;
+  operational_fee?: number;
+  total_b3_fees?: number;
+  total_broker_fees?: number;
+  total_taxes?: number;
 
   // Note-level costs (for popover)
   note_settlement_fee?: number;

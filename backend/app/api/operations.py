@@ -22,7 +22,7 @@ async def get_operations(
     operations = result.scalars().all()
     return operations
 
-@router.get("/{operation_id}", response_model=OperationResponse)
+@router.get("/{operation_id:int}", response_model=OperationResponse)
 async def get_operation(
     operation_id: int,
     db: AsyncSession = Depends(get_db)
@@ -36,7 +36,7 @@ async def get_operation(
         raise HTTPException(status_code=404, detail="Operation not found")
     return operation
 
-@router.get("/{operation_id}/legs", response_model=List[OperationLegResponse])
+@router.get("/{operation_id:int}/legs", response_model=List[OperationLegResponse])
 async def get_operation_legs(
     operation_id: int,
     db: AsyncSession = Depends(get_db)

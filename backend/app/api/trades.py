@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import with_polymorphic
 from typing import List, Optional
 from datetime import date, datetime
 
@@ -47,7 +48,7 @@ async def get_unified_trades(
     selected_markets = [market_map[t] for t in types if t in market_map]
 
     stmt = (
-        select(Transaction, BrokerageNote, ImportLog)
+        select(with_polymorphic(Transaction, '*'), BrokerageNote, ImportLog)
         .join(BrokerageNote, Transaction.brokerage_note_id == BrokerageNote.id)
         .join(ImportLog, BrokerageNote.import_log_id == ImportLog.id)
     )
@@ -99,7 +100,8 @@ async def get_unified_trades(
             buy_sell="C" if trans.transaction_type == TransactionType.BUY else "V",
             asset=trans.ticker or trans.asset_raw_name,
             asset_raw_name=trans.asset_raw_name,
-            option_type=trans.option_type,
+            option_type=getattr(trans, 'option_type', None),
+            security=getattr(trans, 'security', None),
             trade_type=trans.market,
             quantity=float(trans.amount),
             price=float(trans.unit_price),
@@ -116,6 +118,13 @@ async def get_unified_trades(
             import_status=log.status.value if log.status else None,
             import_uploaded_by=log.uploaded_by,
             irrf_transaction=float(trans.irrf_transaction or 0),
+            settlement_fee=float(trans.settlement_fee or 0),
+            registration_fee=float(trans.registration_fee or 0),
+            emoluments=float(trans.emoluments or 0),
+            operational_fee=float(trans.operational_fee or 0),
+            total_b3_fees=float(trans.total_b3_fees or 0),
+            total_broker_fees=float(trans.total_broker_fees or 0),
+            total_taxes=float(trans.total_taxes or 0),
             note_settlement_fee=float(note.settlement_fee or 0),
             note_registration_fee=float(note.registration_fee or 0),
             note_emoluments=float(note.emoluments or 0),

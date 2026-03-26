@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useParams } from 'react-router-dom';
 import { getTrades } from '../../services/api';
 import { UnifiedTrade } from '../../types/trades';
 import SearchPlaceholder from '../../components/Trades/SearchPlaceholder';
@@ -8,6 +9,7 @@ import { FileText, Info, Loader2 } from 'lucide-react';
 
 const TradesPage: React.FC = () => {
   const { t } = useTranslation();
+  const { type } = useParams<{ type?: string }>();
   const [trades, setTrades] = useState<UnifiedTrade[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -32,7 +34,7 @@ const TradesPage: React.FC = () => {
     setTrades([]);
     setSkip(0);
     setHasMore(true);
-  }, [startDate, endDate, debouncedFilter]);
+  }, [startDate, endDate, debouncedFilter, type]);
 
   const fetchTrades = useCallback(async (currentSkip: number) => {
     try {
@@ -42,6 +44,7 @@ const TradesPage: React.FC = () => {
       const data = await getTrades({ 
         date_from: startDate || undefined, 
         date_to: endDate || undefined,
+        doc_type: type,
         q: debouncedFilter || undefined,
         skip: currentSkip,
         limit: PAGE_SIZE
@@ -58,7 +61,7 @@ const TradesPage: React.FC = () => {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [startDate, endDate, debouncedFilter]);
+  }, [startDate, endDate, debouncedFilter, type]);
 
   useEffect(() => {
     fetchTrades(skip);
@@ -76,6 +79,15 @@ const TradesPage: React.FC = () => {
     if (node) observer.current.observe(node);
   }, [loading, loadingMore, hasMore]);
 
+  const getPageTitle = () => {
+    switch(type) {
+      case 'bmf': return t('sidebar.bmf');
+      case 'options': return t('sidebar.options');
+      case 'spot': return t('sidebar.spot');
+      default: return t('trades.title');
+    }
+  };
+
   if (loading && skip === 0) return (
     <div className="flex items-center justify-center h-64 text-slate-400 dark:text-slate-600 font-medium animate-pulse">
       {t('trades.loading', 'Loading Registry...')}
@@ -86,7 +98,7 @@ const TradesPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-end pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{t('trades.title')}</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{getPageTitle()}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('trades.subtitle')}</p>
         </div>
         <div className="flex gap-4 items-center flex-wrap justify-end">
@@ -123,7 +135,54 @@ const TradesPage: React.FC = () => {
                 <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('trades.qty')}</th>
                 <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('trades.price')}</th>
                 <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('trades.net_value')}</th>
-                <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">{t('trades.irrf')}</th>
+                <th className="px-3 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right whitespace-nowrap">
+                  <div className="flex items-center justify-end gap-1">
+                    {t('trades.b3_fees')}
+                    <div className="relative group/tooltip inline-block">
+                      <Info size={10} className="text-slate-300 dark:text-slate-600 cursor-help" />
+                      <div className="invisible group-hover/tooltip:visible absolute right-0 top-full mt-2 z-50 w-64 p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl text-left normal-case tracking-normal whitespace-normal animate-in fade-in zoom-in duration-150 origin-top-right">
+                        <p className="text-[11px] font-bold text-slate-900 dark:text-white mb-1.5">{t('trades.b3_fees')}</p>
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-normal mb-2">{t('trades.b3_fees_disclaimer')}</p>
+                        <div className="pt-2 border-t border-slate-100 dark:border-slate-700">
+                          <p className="text-[9px] text-slate-400 italic font-medium">{t('trades.tooltip_group_fees')}</p>
+                        </div>
+                        <div className="absolute -top-1 right-1.5 w-2 h-2 bg-white dark:bg-slate-800 border-l border-t border-slate-200 dark:border-slate-700 rotate-45"></div>
+                      </div>
+                    </div>
+                  </div>
+                </th>
+                <th className="px-3 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right whitespace-nowrap">
+                  <div className="flex items-center justify-end gap-1">
+                    {t('trades.broker_fees')}
+                    <div className="relative group/tooltip inline-block">
+                      <Info size={10} className="text-slate-300 dark:text-slate-600 cursor-help" />
+                      <div className="invisible group-hover/tooltip:visible absolute right-0 top-full mt-2 z-50 w-64 p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl text-left normal-case tracking-normal whitespace-normal animate-in fade-in zoom-in duration-150 origin-top-right">
+                        <p className="text-[11px] font-bold text-slate-900 dark:text-white mb-1.5">{t('trades.broker_fees')}</p>
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-normal mb-2">{t('trades.broker_fees_disclaimer')}</p>
+                        <div className="pt-2 border-t border-slate-100 dark:border-slate-700">
+                          <p className="text-[9px] text-slate-400 italic font-medium">{t('trades.tooltip_group_fees')}</p>
+                        </div>
+                        <div className="absolute -top-1 right-1.5 w-2 h-2 bg-white dark:bg-slate-800 border-l border-t border-slate-200 dark:border-slate-700 rotate-45"></div>
+                      </div>
+                    </div>
+                  </div>
+                </th>
+                <th className="px-3 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right whitespace-nowrap">
+                  <div className="flex items-center justify-end gap-1">
+                    {t('trades.taxes')}
+                    <div className="relative group/tooltip inline-block">
+                      <Info size={10} className="text-slate-300 dark:text-slate-600 cursor-help" />
+                      <div className="invisible group-hover/tooltip:visible absolute right-0 top-full mt-2 z-50 w-64 p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl text-left normal-case tracking-normal whitespace-normal animate-in fade-in zoom-in duration-150 origin-top-right">
+                        <p className="text-[11px] font-bold text-slate-900 dark:text-white mb-1.5">{t('trades.taxes')}</p>
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-normal mb-2">{t('trades.taxes_disclaimer')}</p>
+                        <div className="pt-2 border-t border-slate-100 dark:border-slate-700">
+                          <p className="text-[9px] text-slate-400 italic font-medium">{t('trades.tooltip_group_fees')}</p>
+                        </div>
+                        <div className="absolute -top-1 right-1.5 w-2 h-2 bg-white dark:bg-slate-800 border-l border-t border-slate-200 dark:border-slate-700 rotate-45"></div>
+                      </div>
+                    </div>
+                  </div>
+                </th>
                 <th className="px-4 py-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center max-w-[40px]">{t('trades.source', 'Source')}</th>
               </tr>
             </thead>
@@ -177,8 +236,14 @@ const TradesPage: React.FC = () => {
                   }`}>
                     {trade.debit_credit === 'C' ? '+' : '-'} R$ {trade.value?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </td>
-                  <td className="px-4 py-1.5 text-xs text-slate-500 dark:text-slate-400 text-right tabular-nums">
-                    {trade.irrf_transaction ? `- R$ ${trade.irrf_transaction.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
+                  <td className="px-3 py-1.5 text-[10px] text-slate-500 dark:text-slate-400 text-right tabular-nums">
+                    {trade.total_b3_fees && trade.total_b3_fees > 0 ? `- R$ ${trade.total_b3_fees.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
+                  </td>
+                  <td className="px-3 py-1.5 text-[10px] text-slate-500 dark:text-slate-400 text-right tabular-nums">
+                    {trade.total_broker_fees && trade.total_broker_fees > 0 ? `- R$ ${trade.total_broker_fees.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
+                  </td>
+                  <td className="px-3 py-1.5 text-[10px] text-slate-500 dark:text-slate-400 text-right tabular-nums">
+                    {trade.total_taxes && trade.total_taxes > 0 ? `- R$ ${trade.total_taxes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
                   </td>
                   <td className="px-4 py-1.5 text-center align-middle relative">
                     <div className="relative group/pdf inline-block">
@@ -215,6 +280,7 @@ const TradesPage: React.FC = () => {
                               {trade.import_upload_date ? new Date(trade.import_upload_date).toLocaleString('pt-BR') : '-'}
                             </span>
                           </div>
+
                           
                           <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700 flex flex-wrap gap-1">
                             <span className="bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded text-[10px] text-slate-600 dark:text-slate-400 font-mono">
@@ -239,7 +305,7 @@ const TradesPage: React.FC = () => {
               ))}
               {trades.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-slate-400 dark:text-slate-600 text-sm italic">{t('trades.no_records')}</td>
+                  <td colSpan={11} className="px-4 py-12 text-center text-slate-400 dark:text-slate-600 text-sm italic">{t('trades.no_records')}</td>
                 </tr>
               )}
             </tbody>

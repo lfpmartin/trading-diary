@@ -20,6 +20,7 @@ class UnifiedTradeResponse(BaseModel):
     trade_date:    Optional[datetime] = None  # from linked header's note_date
     asset_raw_name: Optional[str] = None
     option_type:   Optional[str] = None
+    security:      Optional[str] = None
 
     # Import log summary embedded for the PDF hover card
     import_filename:      Optional[str] = None
@@ -34,6 +35,13 @@ class UnifiedTradeResponse(BaseModel):
 
     # Trade-specific costs
     irrf_transaction:     Optional[float] = 0.0
+    settlement_fee:       Optional[float] = 0.0
+    registration_fee:     Optional[float] = 0.0
+    emoluments:           Optional[float] = 0.0
+    operational_fee:      Optional[float] = 0.0
+    total_b3_fees:        Optional[float] = 0.0
+    total_broker_fees:    Optional[float] = 0.0
+    total_taxes:          Optional[float] = 0.0
 
     # Note-level costs (for the hover card)
     note_settlement_fee:  Optional[float] = 0.0
